@@ -25,7 +25,7 @@
 
 <section id="play" class="view">
   <div id="stage">
-    <div id="banner"><span class="pill" id="turnPill">Not at a table</span><span class="pill" id="poolPill" hidden></span><span class="pill" id="timerPill" hidden></span><span class="pill" id="rulePill" hidden></span></div>
+    <div id="banner"><span class="pill" id="turnPill">Not at a table</span><span class="pill" id="poolPill" hidden></span><span class="pill" id="rulePill" hidden></span></div>
     <div id="views"><button data-cam="seat">My seat</button><button data-cam="top">Top down</button><button data-cam="table">Whole table</button></div>
     <button id="panelBtn">Info and chat</button><div id="bubbles"></div><div id="phoneHand"></div>
     <div id="confirmBar" role="dialog" aria-label="Confirm tile"><span id="confirmText"></span><button class="pri" id="confirmOk">Place tile</button><button id="confirmNo">Cancel</button></div>
@@ -78,7 +78,6 @@
           <div class="rkrow">
             <label class="field"><span>Players</span><select id="rkCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
             <label class="field"><span>Bots fill seats at</span><select id="rkDiff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Expert</option><option value="mix">Mixed</option></select></label>
-            <label class="field"><span>Turn timer</span><select id="rkTimer"><option value="">Ladder default</option><option value="0">Off</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option><option value="90">90 seconds</option><option value="120">2 minutes</option></select></label>
           </div>
           <label class="field"><span>Table name</span><input id="rkName" maxlength="40" placeholder="Classic ranked table"></label>
           <label class="chk"><input type="checkbox" id="rkHold" checked> Show everyone's card holdings</label>

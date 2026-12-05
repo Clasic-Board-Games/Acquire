@@ -261,16 +261,7 @@ export class TableRoom extends Room {
     this.changed();
   }
 
-  private timeUp() {
-    if (!this.game || this.status !== 'playing') return;
-    const i = actor(this.game);
-    if (i < 0) return;
-    this.seats[i].timeouts++;
-    this.system(`Time ran out for ${this.seats[i].name}. An Easy bot made that move.`);
-    this.botMove();
-  }
-
-  /** Called after every change: schedule the next bot or timer, finish the game, push views. */
+  /** Called after every change: schedule the next bot move, finish the game, push views. */
   private changed() {
     this.turnTimer?.clear();
     this.turnTimer = null;
@@ -280,11 +271,8 @@ export class TableRoom extends Room {
       if (g.phase.k === 'over') this.finish();
       else {
         const seat = this.seats[actor(g)];
+        // No turn timers: a person takes as long as they like. Bots and autopilot seats move on their own.
         if (seat.bot || seat.autopilot) this.turnTimer = this.clock.setTimeout(() => this.botMove(), seat.bot ? config.botDelayMs * (1 + Math.random()) : config.botDelayMs / 2);
-        else if (g.rules.timer) {
-          this.deadline = Date.now() + g.rules.timer * 1000;
-          this.turnTimer = this.clock.setTimeout(() => this.timeUp(), g.rules.timer * 1000);
-        }
       }
     }
     this.pushViews();

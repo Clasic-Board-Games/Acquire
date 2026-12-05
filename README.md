@@ -11,7 +11,7 @@ merger mechanics, which are not protected, but no other game's name, artwork or 
 | Package | What it is |
 | --- | --- |
 | `packages/rules` | The game rules as one pure TypeScript module: tiles, founding, mergers, bonuses, buying, every end condition, ranked-preset matching, the four bot levels, and what each player is allowed to see. The server runs it for real. The client only uses its types. |
-| `packages/server` | The game server (Node.js + [Colyseus](https://colyseus.io) 0.16): lobby with live table list and chat, tables with turn timers, bots, reconnects, spectators, host kick, reports. Sends signed match results to the launcher and hands out LiveKit voice tokens. |
+| `packages/server` | The game server (Node.js + [Colyseus](https://colyseus.io) 0.16): lobby with live table list and chat, tables with bots (no turn timers), reconnects, spectators, host kick, reports. Sends signed match results to the launcher and hands out LiveKit voice tokens. |
 | `packages/client` | The 3D client (Vite + three.js): lobby, create-table screen with presets and end conditions, the 3D table, profile with mic/speaker/camera settings, and rankings. Works on phones (landscape table, slide-in panel, video bubbles, tap-then-confirm tiles) and installs as a web app. |
 | `packages/launcher-mock` | A stand-in for the Game Launcher, for local play. It implements the launcher side of the contract, including OpenSkill ratings, so you can use it as a reference. |
 | `docs/launcher-sync.md` | **The contract between this game and the Game Launcher**: player tokens, settings, stats, match results, reports. |
@@ -31,8 +31,8 @@ merger mechanics, which are not protected, but no other game's name, artwork or 
 ```
 
 * The **launcher owns all player data and ranks**. The game keeps no player database. It holds only live tables and an outbox of results waiting to be sent.
-* The **server owns the game**. Hands and the tile bag never leave it. Every move is checked by `packages/rules`, and timers run on the server clock.
-* **Ranked** means the table's scoring rules match a built-in preset (Classic, Quick or Marathon). The turn timer and the holdings view can be changed freely. Anything else is casual.
+* The **server owns the game**. Hands and the tile bag never leave it. Every move is checked by `packages/rules`, and bots run on the server clock.
+* **Ranked** means the table's scoring rules match a built-in preset (Classic, Quick or Marathon). The holdings view can be changed freely. There are no turn timers. Anything else is casual.
 
 ## Run it locally
 
@@ -92,7 +92,7 @@ docker build -f deploy/Dockerfile --build-arg VITE_BASE=/play/skyline-syndicate/
 ## Game decisions this build follows
 
 * 2 to 6 players. Bots fill empty seats at Easy, Normal, Hard, Expert or mixed levels.
-* Host-only table settings: full end-condition menu (hotel size, all hotels safe, net-worth target, rounds, minutes, tile bag empty). The first condition met wins. The host chooses whether players call the end or it ends automatically. Also: bonus variants, cash, hand size, cards per hotel, 5 to 7 hotels, three board sizes, a turn timer (an Easy bot moves when it runs out), and hidden holdings.
+* Host-only table settings: full end-condition menu (hotel size, all hotels safe, net-worth target, rounds, minutes, tile bag empty). The first condition met wins. The host chooses whether players call the end or it ends automatically. Also: bonus variants, cash, hand size, cards per hotel, 5 to 7 hotels, three board sizes, and hidden holdings. No turn timers.
 * Ranked play only on the approved presets, each with its own ladder, plus a family-wide overall rank kept by the launcher.
 * Voice in the lobby (push-to-talk) and at the table (open mic, push-to-talk optional). Cameras start off. Video floats above each seat. Spectators get the board and chat only.
 * Moderation: mute, block, report, and host kick (an Easy bot takes the seat).
