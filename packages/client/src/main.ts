@@ -3,7 +3,7 @@ import { devLogin, readLaunchToken, type Me } from './auth.js';
 import { DEV_LOGIN } from './config.js';
 import { DEV } from './device.js';
 import { loadSettings } from './launcher.js';
-import { connectLobby, initLobby } from './lobby.js';
+import { connectLobby, initLobby, renderRatings } from './lobby.js';
 import { enterProfile, initProfile, leaveProfile } from './profile.js';
 import { initRanks, renderRanks } from './ranks.js';
 import { initSetup, renderPresets } from './setup.js';
@@ -22,6 +22,7 @@ function route() {
   if (v !== 'player') leaveProfile();
   if (v === 'player') void enterProfile();
   if (v === 'ranks') void renderRanks();
+  if (v === 'lobby' && app.me) void renderRatings();
   if (v !== 'play') document.body.classList.remove('panel');
 }
 
