@@ -14,11 +14,19 @@ import { voice } from './voice.js';
 
 const VIEWS = ['play', 'lobby', 'setup', 'ranks', 'player'];
 
+/** Phone menu: the game's tabs live behind one button. */
+function setMenu(on: boolean) {
+  document.body.classList.toggle('menu', on);
+  $('#menuBtn').setAttribute('aria-expanded', String(on));
+}
+
 function route() {
   const h = location.hash.slice(1);
   const v = VIEWS.includes(h) ? h : 'lobby';
   $$('.view').forEach(s => s.classList.toggle('on', s.id === v));
   $$('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
+  VIEWS.forEach(x => document.body.classList.toggle('v-' + x, x === v));
+  setMenu(false);
   if (v !== 'player') leaveProfile();
   if (v === 'player') void enterProfile();
   if (v === 'ranks') void renderRanks();
@@ -66,6 +74,8 @@ async function boot() {
   initTable(); initLobby(); initSetup(); initRanks(); initProfile(applyDisplay);
   renderPresets();
   addEventListener('hashchange', route);
+  $('#menuBtn').addEventListener('click', () => setMenu(!document.body.classList.contains('menu')));
+  document.addEventListener('click', e => { if (document.body.classList.contains('menu') && !(e.target as HTMLElement).closest('#menuBtn,#mainNav')) setMenu(false); });
   addEventListener('auth-expired', () => { $('#login').hidden = false; $('#loginMsg').textContent = 'Your sign-in expired. Open the game from your launcher again.'; });
   route();
   void connectLobby();
