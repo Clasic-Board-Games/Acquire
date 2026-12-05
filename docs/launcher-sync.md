@@ -102,7 +102,8 @@ X-Skyline-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body
   "seed": 1234567,
   "seats": [
     { "seat": 0, "playerId": "p_ana", "displayName": "Ana", "bot": false, "botLevel": null,
-      "place": 1, "finalCash": 61200, "timedOutTurns": 0, "leftEarly": false },
+      "place": 1, "finalCash": 61200, "timedOutTurns": 0, "leftEarly": false,
+      "stats": { "chainsFounded": 2, "mergersStarted": 1, "bonusesEarned": 15000 } },
     { "seat": 1, "playerId": null, "displayName": "Teo", "bot": true, "botLevel": 2,
       "place": 2, "finalCash": 54800, "timedOutTurns": 0, "leftEarly": false }
   ]
@@ -112,6 +113,9 @@ X-Skyline-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body
 * `place` 1 is the winner. Players with equal cash share a place.
 * `ranked` is true only when the table's rules exactly match an approved preset. `ladder` is null for casual tables.
 * Bot seats have `playerId: null`.
+* `stats` holds extra per-seat numbers for this game: hotels founded, mergers the player's tile started, and
+  majority/minority bonuses received (including the final payout). The launcher stores every numeric key and its
+  manifest decides which ones it shows, so new stats need no contract change.
 
 **What the launcher should do**
 

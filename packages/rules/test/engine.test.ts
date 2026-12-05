@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BASE_RULES, EMPTY, LONE, PRESETS, actor, apply, bonusPay, botAction, classify, createGame, ladderFor, price, sanitizeRules,
-  viewFor, type BotLevel, type GameState, type Rules,
+  tallyOf, viewFor, type BotLevel, type GameState, type Rules,
 } from '../src/index.js';
 
 const players = (n: number, level: BotLevel = 1) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i, bot: true, level }));
@@ -129,6 +129,17 @@ describe('moves', () => {
     expect(apply(s, 1, { type: 'dispose', sell: 0, trade: 0 }).ok).toBe(true);
     expect(s.players[1].shares[3]).toBe(2); // kept
     expect([0, 1, 2, 3, 4, 5].every(t => s.board[t] === 0)).toBe(true);
+    expect(tallyOf(s.players[0])).toEqual({ founded: 0, merges: 1, bonuses: pr * 10 });
+    expect(tallyOf(s.players[1]).bonuses).toBe(pr * 5);
+  });
+
+  it('tallies founding, mergers and bonuses over a whole game', () => {
+    const s = createGame({ rules: PRESETS.quick.rules, ladder: 'quick', players: players(4), seed: 11 });
+    playOut(s, [3, 2, 1, 0]);
+    const t = s.players.map(tallyOf);
+    expect(t.reduce((a, x) => a + x.founded, 0)).toBeGreaterThan(0);
+    expect(t.reduce((a, x) => a + x.bonuses, 0)).toBeGreaterThan(0);
+    expect(t.every(x => x.founded >= 0 && x.merges >= 0 && x.bonuses >= 0)).toBe(true);
   });
 
   it('tied merger asks for the survivor', () => {
