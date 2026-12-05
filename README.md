@@ -67,10 +67,27 @@ npm test        # rules engine (full bot games, merger maths, hidden info) and s
 
 ## Deploying
 
-1. **Game server.** Use `deploy/Dockerfile.server` and `deploy/fly.toml` (Fly.io), or any host that runs Docker with a small persistent disk at `/data`. Run **one instance**: tables live in memory.
-2. **Client.** Run `npm run build -w @skyline/client` with `VITE_SERVER_URL=wss://your-server`, `VITE_LAUNCHER_API=https://your-launcher/api` and `VITE_DEV_LOGIN=0`. Then host `packages/client/dist` on any static host (Cloudflare Pages, Netlify, Vercel).
-3. **LiveKit.** Run it on your own VM with `deploy/docker-compose.livekit.yml` and `deploy/livekit.yaml`, behind TLS. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` on the game server.
-4. **Launcher.** Implement the endpoints in `docs/launcher-sync.md`, share the result secret with the game server, and open the game at `https://play.example.com/#lt=<player token>`.
+### Same server as the Game Launcher (the plan for games.hardynetworks.net)
+
+One container runs the game server **and** serves the built client:
+
+```bash
+docker build -f deploy/Dockerfile --build-arg VITE_BASE=/play/skyline-syndicate/ -t skyline .
+```
+
+* The launcher's Caddy sends `/play/skyline-syndicate/*` to this container on port 2567 with the prefix stripped (`handle_path`), WebSockets included.
+* In a build the client finds everything on its own origin: the game server at `wss://<site>/play/skyline-syndicate` and the launcher API at `https://<site>/api`. No client env vars are needed. Dev sign-in is off in the image.
+* Container env: `LAUNCHER_API_URL`, `LAUNCHER_JWKS_URL`, `LAUNCHER_ISSUER`, `LAUNCHER_AUDIENCE`, `LAUNCHER_RESULT_SECRET`, `CLIENT_ORIGINS`, `DATA_DIR=/data` (mount a volume), and the three `LIVEKIT_*` values. Inside the compose network the launcher URLs can be internal, for example `http://launcher:3000/api`.
+* Run **one** game container: tables live in memory.
+
+**Voice and video on the shared games server.** The launcher's own `docker-compose.yml` runs LiveKit (its `voice/compose.yml`, host networking, keys from `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` in the launcher's `.env`). Caddy serves LiveKit at `VOICE_ADDRESS`, which defaults to `voice.hardynetworks.net`, and the game container gets `LIVEKIT_URL=wss://voice.hardynetworks.net` and the same key pair automatically. Nothing extra is needed on the game side. (`deploy/docker-compose.livekit.yml` and `deploy/livekit.yaml` are only for running the game on its own server.)
+
+### Separate hosting (alternative)
+
+1. **Game server.** Use `deploy/Dockerfile` with `deploy/fly.toml` (Fly.io), or any Docker host with a small persistent disk at `/data`.
+2. **Client.** Either let the server serve it (as above), or build it with `VITE_SERVER_URL=wss://your-server`, `VITE_LAUNCHER_API=https://your-launcher/api` and `VITE_DEV_LOGIN=0`, then host `packages/client/dist` on any static host.
+3. **LiveKit.** Run `deploy/docker-compose.livekit.yml` with `deploy/livekit.yaml` on host networking behind TLS on its own subdomain (LiveKit doesn't work behind a path prefix). Open UDP 50000–60000 and TCP 7881, then set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` on the game server.
+4. **Launcher.** Implement `docs/launcher-sync.md`, share the result secret, and open the game at `https://<game-url>/#lt=<player token>`.
 
 ## Game decisions this build follows
 
