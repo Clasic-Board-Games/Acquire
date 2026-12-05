@@ -164,7 +164,7 @@ function render(first = false) {
   $('#rematchBtn').hidden = !(T.status === 'over' && T.seats[T.you ?? -1]?.host);
   const lad = T.ladder ? T.ladder[0].toUpperCase() + T.ladder.slice(1) : null;
   $('#rulePill').hidden = false;
-  $('#rulePill').textContent = T.spectator ? `Watching · ${lad ? lad + ' ladder' : 'casual'}` : lad ? `Ranked · ${lad} ladder` : 'Casual · custom rules';
+  $('#rulePill').textContent = T.spectator ? `Watching · ${lad ? lad + ' ladder' : 'casual'}` : lad ? `Ranked · ${lad} ladder${T.seats.filter(x => x && !x.bot).length < 2 ? ' · ratings need 2+ people' : ''}` : 'Casual · custom rules';
   $('#rulePill').className = 'pill' + (T.spectator ? ' watch' : '');
   renderWaiting();
   void syncVoice();
@@ -353,7 +353,7 @@ function showResult() {
   const delta = (s: any) => { const r = ratings?.ratings?.find((x: any) => x.playerId === s.playerId); return r ? r.after - r.before : null; };
   const title = T.spectator ? `${esc(order[0].displayName)} wins ${esc(result.tableName)}` : mine?.place === 1 ? 'You win the table' : `You finished ${['', '1st', '2nd', '3rd', '4th', '5th', '6th'][mine?.place ?? 0] ?? ''}`;
   const host = T.seats[T.you ?? -1]?.host;
-  const note = T.spectator ? 'You watched as a spectator, so your record does not change.' : result.ranked ? (ratings ? 'Ratings updated by your launcher.' : 'Sending the result to your launcher…') : 'Casual game: wins and losses count, ratings do not change.';
+  const note = T.spectator ? 'You watched as a spectator, so your record does not change.' : result.ranked ? (!ratings ? 'Sending the result to your launcher…' : ratings.ratings?.length ? 'Ratings updated by your launcher.' : (result.seats.filter((x: any) => !x.bot).length < 2 ? 'Saved as a win or loss. Ratings only move when two or more people play.' : 'Saved by your launcher. Ratings did not change for this game.')) : 'Casual game: wins and losses count, ratings do not change.';
   void ask(title, `<p>${esc(result.endReason)}.</p><table>${order.map((s: any) => { const d = delta(s); return `<tr class="${s.seat === T!.you ? 'me' : ''}"><td>${s.place}. ${esc(s.displayName)}${s.bot ? ' <span class="note">bot</span>' : ''}</td><td class="num">${money(s.finalCash)}</td>${result.ranked ? `<td class="num ${d === null ? '' : d >= 0 ? 'pos' : 'neg'}">${d === null ? '' : (d >= 0 ? '+' : '') + d}</td>` : ''}</tr>`; }).join('')}</table><p>${note}</p>
     <div class="row">${host ? '<button class="pri" data-v="again">Rematch</button>' : ''}<button data-v="ranks">See rankings</button><button data-v="lobby">Back to lobby</button><button data-v="stay">Look at the table</button></div>`)
     .then(r => { if (r === 'again') room?.send('rematch'); else if (r === 'ranks') location.hash = 'ranks'; else if (r === 'lobby') void leave(); });

@@ -110,7 +110,7 @@ X-Skyline-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body
 ```
 
 * `place` 1 is the winner. Players with equal cash share a place.
-* `ranked` is true only when the table's rules exactly match an approved preset. `ladder` is null for casual tables.
+* `ranked` is true only when the table's rules match an approved preset (the `timer` and `showHold` options are ignored for this). `ladder` is null for casual tables.
 * Bot seats have `playerId: null`.
 
 **What the launcher should do**
