@@ -1,13 +1,13 @@
 # Fly.io config for the game server. Run from the repo root:
-#   fly launch --config deploy/fly.toml --dockerfile deploy/Dockerfile.server --no-deploy
+#   fly launch --config deploy/fly.toml --dockerfile deploy/Dockerfile --no-deploy
 #   fly volumes create skyline_data --size 1
 #   fly secrets set LAUNCHER_API_URL=... LAUNCHER_JWKS_URL=... LAUNCHER_RESULT_SECRET=... LIVEKIT_URL=... LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=... CLIENT_ORIGINS=https://play.example.com
-#   fly deploy --config deploy/fly.toml --dockerfile deploy/Dockerfile.server
+#   fly deploy --config deploy/fly.toml --dockerfile deploy/Dockerfile
 app = "skyline-syndicate-server"
 primary_region = "den"
 
 [build]
-  dockerfile = "Dockerfile.server"
+  dockerfile = "Dockerfile"
 
 [env]
   PORT = "2567"

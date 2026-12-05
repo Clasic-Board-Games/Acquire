@@ -8,6 +8,8 @@ export const config = {
   /** Browser origins allowed to call the HTTP API. Empty means allow any (fine for local dev only). */
   clientOrigins: list(env.CLIENT_ORIGINS),
   dataDir: path.resolve(env.DATA_DIR ?? './data'),
+  /** Built client to serve at / (one container for game server and client). Empty: API and WebSocket only. */
+  clientDir: env.CLIENT_DIR ? path.resolve(env.CLIENT_DIR) : '',
   /** Accept unsigned "dev:<name>" tokens. Never enable in production. */
   devAuth: env.DEV_AUTH === '1',
   gameId: env.GAME_ID ?? 'skyline-syndicate',
