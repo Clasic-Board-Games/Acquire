@@ -53,7 +53,7 @@ export interface Rules {
   bonusX: 1 | 2;
   /** Pay a third-place bonus. */
   third: boolean;
-  /** Seconds per turn, 0 for no timer. An Easy bot plays when time runs out. */
+  /** Always 0: turn timers were removed (Dec 2026). Kept so older saved presets and results still parse. */
   timer: number;
   /** Show everyone's stock card holdings. */
   showHold: boolean;
@@ -67,7 +67,7 @@ export const BASE_RULES: Rules = {
   cash: 6000, hand: 6, buy: 3, bank: 25, chains: 7, board: 'standard', safe: 11,
   endChain: { on: true, v: 41 }, endSafe: { on: true }, endRounds: { on: false, v: 20 },
   endMinutes: { on: false, v: 45 }, endMoney: { on: false, v: 60000 }, endTiles: { on: true },
-  endMode: 'call', bonusX: 1, third: false, timer: 60, showHold: true,
+  endMode: 'call', bonusX: 1, third: false, timer: 0, showHold: true,
 };
 
 export type LadderId = 'classic' | 'quick' | 'marathon';
@@ -77,11 +77,11 @@ export const PRESETS: Record<LadderId, Preset> = {
   classic: { label: 'Classic', desc: 'The standard game', rules: { ...BASE_RULES } },
   quick: {
     label: 'Quick', desc: 'Small board, about 20 min',
-    rules: { ...BASE_RULES, board: 'small', chains: 5, safe: 8, endChain: { on: true, v: 25 }, endRounds: { on: true, v: 12 }, endMode: 'auto', timer: 30 },
+    rules: { ...BASE_RULES, board: 'small', chains: 5, safe: 8, endChain: { on: true, v: 25 }, endRounds: { on: true, v: 12 }, endMode: 'auto' },
   },
   marathon: {
     label: 'Marathon', desc: 'Big board, long game',
-    rules: { ...BASE_RULES, board: 'large', hand: 7, cash: 8000, bank: 30, safe: 13, endChain: { on: true, v: 55 }, timer: 90 },
+    rules: { ...BASE_RULES, board: 'large', hand: 7, cash: 8000, bank: 30, safe: 13, endChain: { on: true, v: 55 } },
   },
 };
 

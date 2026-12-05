@@ -30,7 +30,7 @@ export function sanitizeRules(input: any): Rules {
     endMode: i.endMode === 'auto' ? 'auto' : 'call',
     bonusX: Number(i.bonusX) === 2 ? 2 : 1,
     third: bool(i.third, b.third),
-    timer: [0, 30, 45, 60, 90, 120, 180].includes(Number(i.timer)) ? Number(i.timer) : b.timer,
+    timer: 0, // turn timers were removed
     showHold: bool(i.showHold, b.showHold),
   };
 }
@@ -40,9 +40,12 @@ export function sanitizeTable(input: any): TableSettings {
   return { ...sanitizeRules(input), name, players: clamp(input?.players, MIN_PLAYERS, MAX_PLAYERS, 4), ranked: input?.ranked !== false };
 }
 
-const rulesKey = (r: Rules) => JSON.stringify(RULE_KEYS.map(k => r[k]));
+/** Showing holdings is a table comfort option that never changes who wins, so it doesn't affect ranking. timer is always 0 now. */
+export const UNRANKED_KEYS: readonly (keyof Rules)[] = ['timer', 'showHold'];
+const RANK_KEYS = RULE_KEYS.filter(k => !UNRANKED_KEYS.includes(k));
+const rulesKey = (r: Rules) => JSON.stringify(RANK_KEYS.map(k => r[k]));
 
-/** A table is ranked only when its rules exactly match an approved preset. Returns that preset's ladder. */
+/** A table is ranked only when its scoring rules match an approved preset (the holdings view may differ). Returns that preset's ladder. */
 export function ladderFor(r: Rules): LadderId | null {
   const k = rulesKey(r);
   return (Object.keys(PRESETS) as LadderId[]).find(id => rulesKey(PRESETS[id].rules) === k) ?? null;
@@ -67,7 +70,6 @@ export function rulesSummary(S: Rules): string[] {
   out.push(`Bonuses: ${S.bonusX > 1 ? 'double' : 'standard'} majority and minority${S.third ? ', plus a third-place bonus' : ''}.`);
   out.push(`${money(S.cash)} to start, ${S.hand} tiles in hand, buy up to ${S.buy} cards a turn, ${S.bank} cards per hotel.`);
   out.push(`${S.chains} hotels on a ${BOARDS[S.board].label.toLowerCase()} board.`);
-  out.push(S.timer ? `${S.timer}-second turn timer. An Easy bot plays your turn if time runs out.` : 'No turn timer.');
   out.push(S.showHold ? 'Everyone can see who holds what.' : 'Card holdings are hidden.');
   return out;
 }

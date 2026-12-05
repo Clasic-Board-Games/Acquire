@@ -31,13 +31,16 @@ describe('settings', () => {
     expect(ladderFor(PRESETS.classic.rules)).toBe('classic');
     expect(ladderFor(PRESETS.quick.rules)).toBe('quick');
     expect(ladderFor({ ...BASE_RULES, cash: 7000 })).toBeNull();
+    // Timer and holdings view are comfort options and keep the game ranked.
+    expect(ladderFor({ ...BASE_RULES, showHold: false })).toBe('classic');
+    expect(PRESETS.quick.rules.timer).toBe(0);
   });
   it('sanitizes hostile input', () => {
     const r = sanitizeRules({ cash: 1e12, chains: 9, board: 'huge', timer: 7, endMode: 'x', extra: 1 });
     expect(r.cash).toBe(20000);
     expect(r.chains).toBe(7);
     expect(r.board).toBe('standard');
-    expect(r.timer).toBe(60);
+    expect(r.timer).toBe(0); // turn timers were removed
     expect(r.endMode).toBe('call');
     expect('extra' in r).toBe(false);
   });

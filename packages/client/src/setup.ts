@@ -6,6 +6,8 @@ import { $, $$, ask, esc, toast } from './ui.js';
 
 let CUR: TableSettings & { _p?: string } = { ...structuredClone(PRESETS.classic.rules), name: 'My table', players: 4, ranked: true, _p: 'classic' };
 let DIFF: BotLevel | 'mix' = 1;
+/** What the host asked for. The table is ranked when this is on and the rules match a preset. */
+let WANT_RANKED = true;
 
 const NUM = (k: keyof Rules, lbl: string, suf: string, min: number, max: number, step: number) => ({ k, lbl, suf, min, max, step });
 const ENDS = [NUM('endChain', 'A hotel reaches', ' tiles', 15, 80, 1), NUM('endSafe', 'Every hotel on the board is safe', '', 0, 0, 0), NUM('endMoney', "A player's net worth reaches $", '', 20000, 300000, 5000), NUM('endRounds', 'Round limit:', ' rounds', 4, 60, 1), NUM('endMinutes', 'Time limit:', ' minutes', 10, 180, 5), NUM('endTiles', 'The tile bag runs out', '', 0, 0, 0)];
@@ -18,7 +20,6 @@ function buildForm() {
     <label class="field"><span>Table name</span><input data-s="name" maxlength="40"></label>
     ${SEL('players', 'Players', [2, 3, 4, 5, 6].map(n => [n, n + ' players']))}
     <label class="field"><span>Bots fill empty seats at</span><select data-s="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3">Expert</option><option value="mix">Mixed levels</option></select></label>
-    ${SEL('timer', 'Turn timer', [[0, 'Off'], [30, '30 seconds'], [45, '45 seconds'], [60, '60 seconds'], [90, '90 seconds'], [120, '2 minutes']])}
     <label class="chk"><input type="checkbox" data-c="showHold"> Show everyone's card holdings</label>
     <label class="chk"><input type="checkbox" data-c="ranked"> Ranked game <span class="note" id="rankNote"></span></label>
   </div>
@@ -60,7 +61,7 @@ function readForm() {
     if (k === 'diff') { DIFF = (el.value === 'mix' ? 'mix' : +el.value) as BotLevel | 'mix'; return; }
     (CUR as any)[k] = k === 'name' || k === 'board' ? el.value : +el.value;
   });
-  $$<HTMLInputElement>('[data-c]', f).forEach(el => ((CUR as any)[el.dataset.c!] = el.checked));
+  $$<HTMLInputElement>('[data-c]', f).forEach(el => { if (el.dataset.c === 'ranked') { if (!el.disabled) WANT_RANKED = el.checked; } else (CUR as any)[el.dataset.c!] = el.checked; });
   $$<HTMLInputElement>('[data-e]', f).forEach(el => { (CUR as any)[el.dataset.e!].on = el.checked; el.closest('.cond')!.classList.toggle('off', !el.checked); });
   $$<HTMLInputElement>('[data-n]', f).forEach(el => { const v = +el.value; if (!isNaN(v) && el.value !== '') (CUR as any)[el.dataset.n!].v = Math.min(+el.max, Math.max(+el.min, v)); });
   summarize();
@@ -70,9 +71,10 @@ const rulesOf = (r: Partial<Rules>) => JSON.stringify(RULE_KEYS.map(k => r[k]));
 
 function summarize() {
   const lad = ladderFor(CUR), rk = $<HTMLInputElement>('#form [data-c=ranked]');
-  if (!lad) { CUR.ranked = false; rk.checked = false; }
+  CUR.ranked = WANT_RANKED && !!lad;
+  rk.checked = CUR.ranked;
   rk.disabled = !lad;
-  $('#rankNote').textContent = lad ? `counts on the ${PRESETS[lad].label} ladder` : 'only built-in presets can be ranked';
+  $('#rankNote').textContent = lad ? `counts on the ${PRESETS[lad].label} ladder when 2 or more people play` : 'these rules differ from Classic, Quick and Marathon, so the game is casual (the holdings view can change freely)';
   const st = $('#sumStatus');
   st.className = 'status ' + (CUR.ranked ? 'rk' : 'cs');
   st.textContent = CUR.ranked && lad ? `Ranked · ${PRESETS[lad].label} ladder` : lad ? `Casual · ${PRESETS[lad].label} rules` : 'Casual · custom rules';
@@ -103,7 +105,7 @@ export function initSetup() {
     const k = b.dataset.p!;
     const src = (k.startsWith('saved') ? saved()[+k.slice(5)].rules : PRESETS[k as LadderId].rules) as any;
     RULE_KEYS.forEach(x => ((CUR as any)[x] = structuredClone(src[x])));
-    CUR.ranked = !k.startsWith('saved'); CUR._p = k;
+    WANT_RANKED = !k.startsWith('saved') || WANT_RANKED; CUR._p = k;
     fillForm();
   });
   $('#form').addEventListener('input', readForm);

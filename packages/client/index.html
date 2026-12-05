@@ -25,7 +25,7 @@
 
 <section id="play" class="view">
   <div id="stage">
-    <div id="banner"><span class="pill" id="turnPill">Not at a table</span><span class="pill" id="poolPill" hidden></span><span class="pill" id="timerPill" hidden></span><span class="pill" id="rulePill" hidden></span></div>
+    <div id="banner"><span class="pill" id="turnPill">Not at a table</span><span class="pill" id="poolPill" hidden></span><span class="pill" id="rulePill" hidden></span></div>
     <div id="views"><button data-cam="seat">My seat</button><button data-cam="top">Top down</button><button data-cam="table">Whole table</button></div>
     <button id="panelBtn">Info and chat</button><div id="bubbles"></div><div id="phoneHand"></div>
     <div id="confirmBar" role="dialog" aria-label="Confirm tile"><span id="confirmText"></span><button class="pri" id="confirmOk">Place tile</button><button id="confirmNo">Cancel</button></div>
@@ -64,6 +64,29 @@
   <h2>Lobby</h2>
   <p class="note" id="lobbyState">Connecting…</p>
   <div class="grid2">
+    <div class="card ranked" id="rankedCard">
+      <div class="rkhead"><h3>Ranked games</h3><a href="#ranks" class="note">Full rankings</a></div>
+      <div class="rkchips" id="rkChips" aria-label="Your ratings"></div>
+      <div class="rkbody">
+        <div class="rkform">
+          <span class="lbl">Ladder</span>
+          <div class="seg rkseg" id="rkLadder" role="radiogroup" aria-label="Ladder">
+            <button type="button" data-rl="classic" class="on" role="radio" aria-checked="true"><b>Classic</b><small>The standard game</small></button>
+            <button type="button" data-rl="quick" role="radio" aria-checked="false"><b>Quick</b><small>Small board, about 20 min</small></button>
+            <button type="button" data-rl="marathon" role="radio" aria-checked="false"><b>Marathon</b><small>Big board, long game</small></button>
+          </div>
+          <div class="rkrow">
+            <label class="field"><span>Players</span><select id="rkCount"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option></select></label>
+            <label class="field"><span>Bots fill seats at</span><select id="rkDiff"><option value="0">Easy</option><option value="1" selected>Normal</option><option value="2">Hard</option><option value="3">Expert</option><option value="mix">Mixed</option></select></label>
+          </div>
+          <label class="field"><span>Table name</span><input id="rkName" maxlength="40" placeholder="Classic ranked table"></label>
+          <label class="chk"><input type="checkbox" id="rkHold" checked> Show everyone's card holdings</label>
+          <div class="row"><button class="pri" id="rkCreate">Create ranked table</button><button id="rkFind">Join an open one</button></div>
+          <p class="note" style="margin:0">Ratings only move when two or more people play. Bots can fill the other seats, but they never count toward anyone's rating.</p>
+        </div>
+        <div class="rklist"><span class="lbl">Open ranked tables</span><div class="tables" id="rkTables"></div></div>
+      </div>
+    </div>
     <div class="card">
       <h3>Quick match</h3>
       <label class="lbl" for="pladder">Ladder</label>

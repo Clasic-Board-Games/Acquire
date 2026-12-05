@@ -78,12 +78,15 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     if (key === builtFor) return;
     builtFor = key;
     if (slab) { S.remove(slab); S.remove(frame!); }
-    const boardTex = canvasTex(COLS * 100, ROWS * 100, x => {
-      x.fillStyle = '#2f3a40'; x.fillRect(0, 0, COLS * 100, ROWS * 100);
+    // The slab is COLS + 0.5 wide (a 0.25 border all round), and the texture covers the whole top face,
+    // so draw that border into the texture too. Otherwise the cells stretch and drift away from the tiles.
+    const M = 25;
+    const boardTex = canvasTex(COLS * 100 + 2 * M, ROWS * 100 + 2 * M, x => {
+      x.fillStyle = '#2f3a40'; x.fillRect(0, 0, COLS * 100 + 2 * M, ROWS * 100 + 2 * M);
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-        x.fillStyle = '#3b4950'; x.fillRect(c * 100 + 5, r * 100 + 5, 90, 90);
+        x.fillStyle = '#3b4950'; x.fillRect(M + c * 100 + 5, M + r * 100 + 5, 90, 90);
         x.fillStyle = '#7d8f97'; x.font = '600 26px Inter,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(tn(r * COLS + c), c * 100 + 50, r * 100 + 50);
+        x.fillText(tn(r * COLS + c), M + c * 100 + 50, M + r * 100 + 50);
       }
     });
     slab = new T.Mesh(new T.BoxGeometry(COLS + 0.5, 0.3, ROWS + 0.5), [0, 1, 2, 3, 4, 5].map(i => std(i === 2 ? { map: boardTex, roughness: 0.85 } : { color: 0x232b30, roughness: 0.8 })));
@@ -186,7 +189,10 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   rTileGeo.translate(0, 0.28, 0);
   const seatsFor = () => { const fz = ROWS / 2 + 1.5, sx = COLS / 2 + 2.1, bx = Math.max(4.6, COLS / 2 - 1.6); return [[0, fz, 0], [-sx, 0, -Math.PI / 2], [0, -fz, Math.PI], [sx, 0, Math.PI / 2], [-bx, -fz, Math.PI], [bx, -fz, Math.PI]]; };
 
-  interface SeatObj { g: THREE.Group; stacks: Stack[]; back: Stack; rt: { m: THREE.Mesh; face: THREE.MeshStandardMaterial }[]; plate: THREE.Sprite; txt: string; vc: HTMLCanvasElement; vt: THREE.CanvasTexture; vid: THREE.Sprite; mine: boolean }
+  interface SeatObj { g: THREE.Group; stacks: Stack[]; back: Stack; rt: { m: THREE.Mesh; face: THREE.MeshStandardMaterial }[]; plate: THREE.Sprite; txt: string; vc: HTMLCanvasElement; mine: boolean }
+  // Video cards live in a rail down the right edge of the stage, outside the 3D view, so they never cover the
+  // board, racks, cards, name plates or the hotel tray in any camera view. Opponents first, your own card last.
+  const rail = document.createElement('div'); rail.id = 'vrail'; stage.appendChild(rail);
   let seats: SeatObj[] = [], tiles: Record<number, THREE.Mesh> = {}, drop: Record<number, number> = {};
   let V: GameView | null = null, mineSeat: number | null = null, builtKey = '';
   const anchors: Record<number, number> = {};
@@ -223,19 +229,19 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
       });
       const plate = sprite(2.2, 0.5); plate.position.set(0, 0.9, 1.5); g.add(plate);
       const vc = document.createElement('canvas'); vc.width = 384; vc.height = 300;
-      const vt = new T.CanvasTexture(vc); vt.colorSpace = T.SRGBColorSpace;
-      const vid = new T.Sprite(new T.SpriteMaterial({ map: vt, transparent: true, depthTest: false })); vid.renderOrder = 6;
-      if (mine) vid.position.set(-5.4, 1.5, 1.3); else vid.position.set(0, 3.0, 0.9);
-      g.add(vid);
-      seats.push({ g, stacks, back, rt, plate, txt: '', vc, vt, vid, mine });
+      vc.className = 'vcard' + (mine ? ' mine' : '');
+      seats.push({ g, stacks, back, rt, plate, txt: '', vc, mine });
     });
+    rail.replaceChildren(...seats.filter(s => !s.mine).map(s => s.vc), ...seats.filter(s => s.mine).map(s => s.vc));
     setVideo();
     view(n > 4 || COLS > 12 ? 'table' : 'seat', true);
   }
 
   function setVideo() {
     const f = hooks.videoScale(), on = hooks.showVideo();
-    seats.forEach(s => { s.vid.visible = on; s.vid.scale.set(3.6 * f, 2.8 * f, 1); });
+    stage.classList.toggle('vrail', on && seats.length > 0);
+    stage.style.setProperty('--rail', `${Math.round(176 * f)}px`);
+    resize();
   }
 
   function holders(v: GameView, c: number) {
@@ -304,7 +310,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   let camTo = null as CamGoal | null;
   function view(k: string, now = false) {
     const v = VIEWS[k] ?? VIEWS.seat;
-    const narrow = (stage.clientWidth < 600 ? 1.35 : 1) * Math.max(1, COLS / 12, ROWS / 9);
+    const narrow = (R.domElement.clientWidth < 600 ? 1.35 : 1) * Math.max(1, COLS / 12, ROWS / 9);
     camTo = { p: new T.Vector3(v[0], v[1] * narrow, v[2] * narrow), t: new T.Vector3(v[3], v[4], v[5]) };
     if (now || reduce) { cam.position.copy(camTo.p); ctl.target.copy(camTo.t); camTo = null; }
   }
@@ -339,7 +345,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   R.domElement.addEventListener('wheel', () => (camTo = null), { passive: true });
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const resize = () => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+  function resize() { const w = R.domElement.clientWidth, h = R.domElement.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   new ResizeObserver(resize).observe(stage);
 
   let lastCard = 0;
@@ -358,7 +364,6 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
         x.setTransform(1.5, 0, 0, 1.5, 0, 0);
         const talk = hooks.drawCard(x, i, 256, 200);
         x.setTransform(1, 0, 0, 1, 0, 0);
-        s.vt.needsUpdate = true;
         cardListeners.forEach(f => f(i, s.vc, talk));
       });
     }
