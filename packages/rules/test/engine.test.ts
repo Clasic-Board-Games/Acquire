@@ -52,8 +52,9 @@ describe('full games', () => {
         expect(s.phase.k).toBe('over');
         expect(s.final).toHaveLength(n);
         expect(s.final![0].place).toBe(1);
-        // all cards sold at the end
-        expect(s.players.every(p => p.shares.every(x => x === 0))).toBe(true);
+        // cards of hotels still on the board are sold at the end (kept cards of defunct hotels are worthless)
+        const live = s.chains.filter(c => s.board.includes(c));
+        expect(s.players.every(p => live.every(c => p.shares[c] === 0))).toBe(true);
       });
     }
   }
