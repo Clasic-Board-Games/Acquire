@@ -40,9 +40,12 @@ export function sanitizeTable(input: any): TableSettings {
   return { ...sanitizeRules(input), name, players: clamp(input?.players, MIN_PLAYERS, MAX_PLAYERS, 4), ranked: input?.ranked !== false };
 }
 
-const rulesKey = (r: Rules) => JSON.stringify(RULE_KEYS.map(k => r[k]));
+/** Turn timer and showing holdings are table comfort options: they never change who wins, so they don't affect ranking. */
+export const UNRANKED_KEYS: readonly (keyof Rules)[] = ['timer', 'showHold'];
+const RANK_KEYS = RULE_KEYS.filter(k => !UNRANKED_KEYS.includes(k));
+const rulesKey = (r: Rules) => JSON.stringify(RANK_KEYS.map(k => r[k]));
 
-/** A table is ranked only when its rules exactly match an approved preset. Returns that preset's ladder. */
+/** A table is ranked only when its scoring rules match an approved preset (timer and holdings view may differ). Returns that preset's ladder. */
 export function ladderFor(r: Rules): LadderId | null {
   const k = rulesKey(r);
   return (Object.keys(PRESETS) as LadderId[]).find(id => rulesKey(PRESETS[id].rules) === k) ?? null;

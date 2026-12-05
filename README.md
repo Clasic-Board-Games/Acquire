@@ -32,7 +32,7 @@ merger mechanics, which are not protected, but no other game's name, artwork or 
 
 * The **launcher owns all player data and ranks**. The game keeps no player database. It holds only live tables and an outbox of results waiting to be sent.
 * The **server owns the game**. Hands and the tile bag never leave it. Every move is checked by `packages/rules`, and timers run on the server clock.
-* **Ranked** means the table's rules exactly match a built-in preset (Classic, Quick or Marathon). Anything else is casual.
+* **Ranked** means the table's scoring rules match a built-in preset (Classic, Quick or Marathon). The turn timer and the holdings view can be changed freely. Anything else is casual.
 
 ## Run it locally
 
