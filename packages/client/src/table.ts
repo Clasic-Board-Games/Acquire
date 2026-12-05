@@ -39,11 +39,12 @@ function ensureScene() {
     pick: t => choose(t),
     colors,
     showVideo: () => !T?.spectator && layout() !== 'phone',
+    phone: () => layout() === 'phone',
     videoScale: () => ({ s: 0.7, m: 1, l: 1.3 } as Record<string, number>)[app.settings.game.videoSize] ?? 1,
     drawCard,
   });
   scene.onCard((i, canvas, talk) => {
-    const b = $$('#bubbles button')[i];
+    const b = document.querySelector<HTMLElement>(`#bubbles [data-b="${i}"]`);
     if (b) { b.classList.toggle('talk', talk); (b.firstElementChild as HTMLCanvasElement).getContext('2d')!.drawImage(canvas, 72, 0, 240, 240, 0, 0, 96, 96); }
     if (big === i) ($('#bigVid canvas') as HTMLCanvasElement).getContext('2d')!.drawImage(canvas, 0, 0);
   });
@@ -176,7 +177,9 @@ function render(first = false) {
   $('#turnPill').textContent = T.status === 'over' ? 'Game over' : myTurn() ? (v.phase.k === 'place' ? 'Your turn: place a tile' : 'Your move') : actor ? `${actor.name} is playing…` : '';
   $('#turnPill').className = 'pill' + (myTurn() ? ' go' : '');
   $('#poolPill').hidden = false;
-  $('#poolPill').textContent = `${v.poolCount} tiles in the bag · round ${v.round}${v.rules.endRounds.on ? ' of ' + v.rules.endRounds.v : ''}`;
+  $('#poolPill').textContent = layout() === 'phone'
+    ? `${v.poolCount} tiles · round ${v.round}${v.rules.endRounds.on ? '/' + v.rules.endRounds.v : ''}`
+    : `${v.poolCount} tiles in the bag · round ${v.round}${v.rules.endRounds.on ? ' of ' + v.rules.endRounds.v : ''}`;
   if (!myTurn() || v.phase.k !== 'place') hideConfirm();
   renderHand(v);
   renderTables(v);
@@ -255,9 +258,24 @@ function renderChat() {
   f.scrollTop = f.scrollHeight;
 }
 
+/** Phone video bubbles: only people whose camera is on, unless the player taps the people button to see everyone. */
+let allBubbles = false, bubbleKey = '';
+function hasVideo(i: number) {
+  const v = V(); if (!v) return false;
+  const p = v.seats[i];
+  if (voice.blocked.has(p.id)) return false;
+  return i === v.you ? !!voice.localVideo : voice.videos.has(p.id);
+}
 function renderBubbles() {
   const v = V();
-  $('#bubbles').innerHTML = !v || T!.spectator ? '' : v.seats.map((p, i) => `<button data-b="${i}" aria-label="Video of ${esc(i === v.you ? 'you' : p.name)}"><canvas width="96" height="96"></canvas></button>`).join('');
+  if (!v || T!.spectator) { $('#bubbles').innerHTML = ''; bubbleKey = ''; return; }
+  const shown = v.seats.map((_, i) => i).filter(i => allBubbles || hasVideo(i));
+  const key = shown.join(',') + '|' + allBubbles + '|' + v.seats.length;
+  if (key === bubbleKey) return;
+  bubbleKey = key;
+  const others = v.seats.length - 1;
+  $('#bubbles').innerHTML = shown.map(i => `<button data-b="${i}" aria-label="Video of ${esc(i === v.you ? 'you' : v.seats[i].name)}"><canvas width="96" height="96"></canvas></button>`).join('') +
+    (others > 0 ? `<button class="ball" data-ball aria-pressed="${allBubbles}" aria-label="${allBubbles ? 'Show only cameras that are on' : 'Show everyone'}">${allBubbles ? '×' : '👥'}</button>` : '');
 }
 
 /* ------------------------------------------------------------------ decisions */
@@ -384,7 +402,9 @@ export function initTable() {
   $('#confirmNo').addEventListener('click', () => { hideConfirm(); if (V()) renderHand(V()!); });
   $('#panelBtn').addEventListener('click', () => document.body.classList.add('panel'));
   $('#panelClose').addEventListener('click', () => document.body.classList.remove('panel'));
-  $('#bubbles').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-b]'); if (!b) return; big = +b.dataset.b!; $('#bigVid').classList.add('on'); });
+  $('#bubbles').addEventListener('click', e => {
+    if ((e.target as HTMLElement).closest('[data-ball]')) { allBubbles = !allBubbles; renderBubbles(); return; }
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-b]'); if (!b) return; big = +b.dataset.b!; $('#bigVid').classList.add('on'); });
   $('#bigVid').addEventListener('click', () => { big = -1; $('#bigVid').classList.remove('on'); });
   $('#views').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cam]'); if (b) scene?.view(b.dataset.cam!); });
   $('#ptab').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pm]'); if (b) void playerMenu(+b.dataset.pm!); });
@@ -415,7 +435,7 @@ export function initTable() {
   (['pointerdown', 'pointerup', 'pointerleave'] as const).forEach(ev => $('#pttBtn').addEventListener(ev, () => pttOn(ev === 'pointerdown')));
   document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((document.activeElement as HTMLElement)?.tagName) && $('#play').classList.contains('on')) { e.preventDefault(); pttOn(true); } });
   document.addEventListener('keyup', e => { if (e.code === 'Space') pttOn(false); });
-  voice.onChange(() => { syncAV(); if (V()) renderTables(V()!); });
+  voice.onChange(() => { syncAV(); if (V()) { renderTables(V()!); renderBubbles(); } });
 }
 
 export async function tryResume() {
