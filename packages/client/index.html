@@ -6,14 +6,14 @@
 <meta name="theme-color" content="#ff5a36">
 <title>Skyline Syndicate</title>
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <header>
-  <div class="logo"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="14" width="7" height="14" fill="#3a7bd5"/><rect x="11" y="4" width="8" height="24" fill="#ff5a36"/><rect x="21" y="10" width="7" height="18" fill="#e8a91c"/></svg>Skyline Syndicate</div>
+  <div class="logo"><svg viewBox="6 4 52 52" aria-hidden="true"><polygon points="22.65,46.18 32.00,51.58 32.00,18.10 22.65,12.70" fill="#e8a91c"/><polygon points="32.00,51.58 41.35,46.18 41.35,12.70 32.00,18.10" fill="#997012"/><polygon points="32.00,7.30 41.35,12.70 32.00,18.10 22.65,12.70" fill="#efc565"/><polygon points="36.21,52.39 44.63,57.25 44.63,32.41 36.21,27.55" fill="#ff5a36"/><polygon points="44.63,57.25 53.04,52.39 53.04,27.55 44.63,32.41" fill="#a83b24"/><polygon points="44.63,22.69 53.04,27.55 44.63,32.41 36.21,27.55" fill="#ff8f76"/><polygon points="10.96,52.39 19.37,57.25 19.37,38.89 10.96,34.03" fill="#3a7bd5"/><polygon points="19.37,57.25 27.79,52.39 27.79,34.03 19.37,38.89" fill="#26518d"/><polygon points="19.37,29.17 27.79,34.03 19.37,38.89 10.96,34.03" fill="#79a5e2"/></svg>Skyline Syndicate</div>
   <nav>
     <a href="#play" data-v="play">Play</a>
     <a href="#lobby" data-v="lobby">Lobby</a>
@@ -60,6 +60,7 @@
 </section>
 
 <section id="lobby" class="view"><div class="band">
+  <div class="title-hero"><picture><source media="(min-width: 700px)" srcset="./brand/banner-wide.jpg"><img src="./brand/banner.jpg" alt="Skyline Syndicate" width="1600" height="900"></picture></div>
   <h2>Lobby</h2>
   <p class="note" id="lobbyState">Connecting…</p>
   <div class="grid2">
@@ -153,7 +154,7 @@
 
 <div class="modal" id="M" hidden></div>
 <div id="toast" hidden></div>
-<div id="login" hidden><div class="box"><h2>Skyline Syndicate</h2><p id="loginMsg">Open the game from your game launcher to sign in.</p>
+<div id="login" hidden style="background-image:linear-gradient(#0b0d12cc,#0b0d1299 45%,#0b0d12ee),url(./brand/cover.jpg)"><div class="box"><h1 class="title-logo"><img src="./brand/logo-stacked-light.svg" alt="Skyline Syndicate" width="668" height="815"></h1><p id="loginMsg">Open the game from your game launcher to sign in.</p>
   <form id="devLogin" class="say" hidden><input id="devName" maxlength="24" placeholder="Your name (dev sign-in)" aria-label="Your name"><button class="pri">Play</button></form></div></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
