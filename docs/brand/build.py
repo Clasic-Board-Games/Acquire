@@ -289,7 +289,7 @@ def cover(W, H, variant, name):
             '<linearGradient id="side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b0d12" stop-opacity=".96"/><stop offset=".55" stop-color="#0b0d12" stop-opacity=".55"/><stop offset="1" stop-color="#0b0d12" stop-opacity="0"/></linearGradient>')
     k = H / 19.5
     N = 16
-    hero_cx = W * (0.66 if variant == 'banner' else 0.5)
+    hero_cx = W * ((0.72 if W / H < 2 else 0.66) if variant == 'banner' else 0.5)
     hero_base = H * 0.72
     hero = (6, 6, 10, 10)
     # board origin so the hero block centre (8, 8) lands near (hero_cx, hero_base)
@@ -342,7 +342,7 @@ def cover(W, H, variant, name):
     out.append(f'<rect y="{H * .7:.1f}" width="{W}" height="{H * .3:.1f}" fill="url(#fade)"/>')
     if variant == 'banner':
         out.append(f'<rect width="{W * .62:.1f}" height="{H}" fill="url(#side)"/>')
-        wm, ww, wh, over = wordmark(0, 0, H * 0.165, CREAM)
+        wm, ww, wh, over = wordmark(0, 0, H * (0.15 if W / H < 2 else 0.165), CREAM)
         out.append(f'<g transform="translate({W * .06:.1f} {(H - wh) / 2 + over / 2:.1f})">{wm}</g>')
     write(name, svg(W, H, '\n'.join(out), defs))
 
