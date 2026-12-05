@@ -121,7 +121,7 @@ export async function leave(goLobby = true) {
 function renderEmpty() {
   $('#empty').hidden = false; $('#waiting').hidden = true;
   $('#turnPill').textContent = 'Not at a table'; $('#turnPill').className = 'pill';
-  ['#poolPill', '#timerPill', '#rulePill'].forEach(s => ($(s).hidden = true));
+  ['#poolPill', '#rulePill'].forEach(s => ($(s).hidden = true));
   $('#hand').innerHTML = ''; $('#phoneHand').innerHTML = ''; $('#bubbles').innerHTML = '';
   hideConfirm();
 }
@@ -416,14 +416,6 @@ export function initTable() {
   document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((document.activeElement as HTMLElement)?.tagName) && $('#play').classList.contains('on')) { e.preventDefault(); pttOn(true); } });
   document.addEventListener('keyup', e => { if (e.code === 'Space') pttOn(false); });
   voice.onChange(() => { syncAV(); if (V()) renderTables(V()!); });
-  setInterval(() => {
-    const tp = $('#timerPill');
-    if (!T || T.status !== 'playing' || !T.deadline) { tp.hidden = true; return; }
-    const left = Math.max(0, Math.ceil((T.deadline - Date.now()) / 1000));
-    tp.hidden = false;
-    tp.textContent = left ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} left${myTurn() ? '' : ` for ${V()?.seats[V()!.actor]?.name ?? ''}`}` : 'Time up';
-    tp.classList.toggle('warn', left <= 10 && myTurn());
-  }, 250);
 }
 
 export async function tryResume() {

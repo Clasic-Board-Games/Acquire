@@ -20,7 +20,6 @@ function buildForm() {
     <label class="field"><span>Table name</span><input data-s="name" maxlength="40"></label>
     ${SEL('players', 'Players', [2, 3, 4, 5, 6].map(n => [n, n + ' players']))}
     <label class="field"><span>Bots fill empty seats at</span><select data-s="diff"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option><option value="3">Expert</option><option value="mix">Mixed levels</option></select></label>
-    ${SEL('timer', 'Turn timer', [[0, 'Off'], [30, '30 seconds'], [45, '45 seconds'], [60, '60 seconds'], [90, '90 seconds'], [120, '2 minutes']])}
     <label class="chk"><input type="checkbox" data-c="showHold"> Show everyone's card holdings</label>
     <label class="chk"><input type="checkbox" data-c="ranked"> Ranked game <span class="note" id="rankNote"></span></label>
   </div>
@@ -75,7 +74,7 @@ function summarize() {
   CUR.ranked = WANT_RANKED && !!lad;
   rk.checked = CUR.ranked;
   rk.disabled = !lad;
-  $('#rankNote').textContent = lad ? `counts on the ${PRESETS[lad].label} ladder when 2 or more people play` : 'these rules differ from Classic, Quick and Marathon, so the game is casual (timer and holdings view can change freely)';
+  $('#rankNote').textContent = lad ? `counts on the ${PRESETS[lad].label} ladder when 2 or more people play` : 'these rules differ from Classic, Quick and Marathon, so the game is casual (the holdings view can change freely)';
   const st = $('#sumStatus');
   st.className = 'status ' + (CUR.ranked ? 'rk' : 'cs');
   st.textContent = CUR.ranked && lad ? `Ranked · ${PRESETS[lad].label} ladder` : lad ? `Casual · ${PRESETS[lad].label} rules` : 'Casual · custom rules';

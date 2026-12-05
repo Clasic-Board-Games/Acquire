@@ -111,7 +111,7 @@ X-Skyline-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body
 ```
 
 * `place` 1 is the winner. Players with equal cash share a place.
-* `ranked` is true only when the table's rules match an approved preset (the `timer` and `showHold` options are ignored for this). `ladder` is null for casual tables.
+* `ranked` is true only when the table's rules match an approved preset (the `showHold` option is ignored for this; `rules.timer` is always 0 because turn timers were removed, so `timedOutTurns` is always 0). `ladder` is null for casual tables.
 * Bot seats have `playerId: null`.
 * `stats` holds extra per-seat numbers for this game: hotels founded, mergers the player's tile started, and
   majority/minority bonuses received (including the final payout). The launcher stores every numeric key and its

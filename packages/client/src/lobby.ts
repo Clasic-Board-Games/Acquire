@@ -97,15 +97,11 @@ function pickLadder(k: LadderId) {
   RK = k;
   document.querySelectorAll<HTMLElement>('#rkLadder [data-rl]').forEach(b => { const on = b.dataset.rl === k; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
   $<HTMLInputElement>('#rkName').placeholder = `${PRESETS[k].label} ranked table`;
-  const t = $<HTMLSelectElement>('#rkTimer');
-  t.options[0].text = `Default (${PRESETS[k].rules.timer ? PRESETS[k].rules.timer + 's' : 'off'})`;
 }
 
 function rankedSettings() {
-  const timer = $<HTMLSelectElement>('#rkTimer').value;
   return sanitizeTable({
     ...structuredClone(PRESETS[RK].rules),
-    ...(timer === '' ? {} : { timer: +timer }),
     showHold: $<HTMLInputElement>('#rkHold').checked,
     name: $<HTMLInputElement>('#rkName').value.trim() || `${PRESETS[RK].label} ranked table`,
     players: +$<HTMLSelectElement>('#rkCount').value,
