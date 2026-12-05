@@ -1,4 +1,4 @@
-import type { GameState, LadderId, Rules } from '@skyline/rules';
+import { tallyOf, type GameState, type LadderId, type Rules } from '@skyline/rules';
 
 /** One finished match, as sent to the launcher. Schema documented in docs/launcher-sync.md. */
 export interface MatchResult {
@@ -31,6 +31,8 @@ export interface SeatResult {
   timedOutTurns: number;
   /** The player left or dropped and a bot finished the game for them. */
   leftEarly: boolean;
+  /** Extra per-seat stats. The launcher stores every numeric key; its manifest decides which it shows. */
+  stats: { chainsFounded: number; mergersStarted: number; bonusesEarned: number };
 }
 
 export interface SeatMeta { timeouts: number; left: boolean }
@@ -56,6 +58,7 @@ export function buildResult(opts: { matchId: string; game: string; tableName: st
       return {
         seat: f.seat, playerId: p.bot ? null : p.id, displayName: p.name, bot: p.bot,
         botLevel: p.bot ? p.level : null, place: f.place, finalCash: f.cash, timedOutTurns: m?.timeouts ?? 0, leftEarly: m?.left ?? false,
+        stats: { chainsFounded: tallyOf(p).founded, mergersStarted: tallyOf(p).merges, bonusesEarned: tallyOf(p).bonuses },
       };
     }).sort((a, b) => a.seat - b.seat),
   };

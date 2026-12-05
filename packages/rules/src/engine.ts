@@ -15,7 +15,13 @@ export interface PlayerState {
   cash: number;
   shares: number[];
   hand: number[];
+  /** Running totals for this game, reported to the launcher as per-seat stats. */
+  tally?: Tally;
 }
+
+export interface Tally { founded: number; merges: number; bonuses: number }
+/** A player's tally, created on first use (older saved games have none). */
+export const tallyOf = (p: PlayerState): Tally => (p.tally ??= { founded: 0, merges: 0, bonuses: 0 });
 
 export type Phase =
   | { k: 'place' }
@@ -278,7 +284,7 @@ export function checkClock(s: GameState, now: number): boolean {
 function payBonuses(s: GameState, c: number) {
   const pay = bonusPay(s, c);
   if (!pay.size) return;
-  pay.forEach((v, i) => (s.players[i].cash += v));
+  pay.forEach((v, i) => { s.players[i].cash += v; tallyOf(s.players[i]).bonuses += v; });
   log(s, `${CHAINS[c].short} bonuses: ` + [...pay].map(([i, v]) => `${s.players[i].name} ${money(v)}`).join(', ') + '.');
 }
 
@@ -348,6 +354,7 @@ export function apply(s: GameState, seat: number, a: Action, now = Date.now()): 
       else if (k.kind === 'lone') afterPlace(s, now);
       else if (k.kind === 'found') s.phase = { k: 'found', tile: a.tile };
       else {
+        tallyOf(p).merges++;
         const sorted = k.chains.slice().sort((x, y) => chainSize(s, y) - chainSize(s, x));
         const tied = sorted.filter(c => chainSize(s, c) === chainSize(s, sorted[0]));
         if (tied.length > 1) s.phase = { k: 'survivor', tile: a.tile, chains: k.chains, tied };
@@ -360,6 +367,7 @@ export function apply(s: GameState, seat: number, a: Action, now = Date.now()): 
       if (!inactiveChains(s).includes(a.chain)) return { ok: false, error: 'That hotel is not available' };
       flood(s, ph.tile, a.chain);
       if (available(s, a.chain) > 0) p.shares[a.chain]++;
+      tallyOf(p).founded++;
       log(s, `${p.name} founded ${CHAINS[a.chain].name}.`);
       afterPlace(s, now);
       return { ok: true };
