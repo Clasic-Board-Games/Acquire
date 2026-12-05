@@ -2,14 +2,29 @@
   "name": "Skyline Syndicate",
   "short_name": "Skyline",
   "description": "A 3D hotel-merger board game for family nights.",
-  "start_url": "/#lobby",
+  "start_url": "./#lobby",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ebe7e0",
   "theme_color": "#ff5a36",
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "scope": "./"
 }

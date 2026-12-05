@@ -373,5 +373,5 @@ async function reportToLauncher(entry: object) {
   if (!apiUrl || !resultSecret) return;
   const { signBody } = await import('../outbox.js');
   const body = JSON.stringify(entry);
-  await fetch(`${apiUrl.replace(/\/$/, '')}/v1/reports`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-skyline-signature': signBody(body, resultSecret) }, body }).catch(() => {});
+  await fetch(`${apiUrl.replace(/\/$/, '')}/v1/reports`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-skyline-game': config.gameId, 'x-skyline-signature': signBody(body, resultSecret) }, body }).catch(() => {});
 }

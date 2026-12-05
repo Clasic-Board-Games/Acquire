@@ -4,6 +4,7 @@ import { PRESETS, rulesSummary } from '@skyline/rules';
 import cors from 'cors';
 import express from 'express';
 import http from 'node:http';
+import path from 'node:path';
 import { bearer, verifyPlayerToken } from './auth.js';
 import { config } from './config.js';
 import { outbox } from './outbox.js';
@@ -34,6 +35,12 @@ export function createApp() {
       res.status(err.status ?? 401).json({ error: err.message });
     }
   });
+
+  if (config.clientDir) {
+    // Same container serves the built client. index.html is never cached so new builds show up right away.
+    app.use(express.static(config.clientDir, { index: false, maxAge: '7d', setHeaders: (res, file) => { if (/(index\.html|sw\.js|manifest\.webmanifest)$/.test(file)) res.setHeader('cache-control', 'no-cache'); } }));
+    app.get('/', (_req, res) => { res.setHeader('cache-control', 'no-cache'); res.sendFile(path.join(config.clientDir, 'index.html')); });
+  }
 
   const server = http.createServer(app);
   const gameServer = new Server({ transport: new WebSocketTransport({ server, pingInterval: 5000, pingMaxRetries: 4 }) });

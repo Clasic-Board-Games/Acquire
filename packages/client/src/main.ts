@@ -69,7 +69,7 @@ async function boot() {
   route();
   void connectLobby();
   if (await tryResume()) location.hash = 'play';
-  if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && import.meta.env.PROD) navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {});
 }
 
 void boot();

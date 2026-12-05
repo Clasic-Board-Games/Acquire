@@ -134,6 +134,7 @@ When a player taps **Report**, the game server stores it in `data/reports.jsonl`
 
 ```
 POST {LAUNCHER_API}/v1/reports
+X-Skyline-Game: skyline-syndicate
 { at, room, matchId, from, about, reason, recentChat: [ last 20 lines from that player ] }
 ```
 
