@@ -1,4 +1,4 @@
-import { Room, type Client, type AuthContext } from '@colyseus/core';
+import { Room, updateLobby, type Client, type AuthContext } from '@colyseus/core';
 import {
   BOT_LEVELS, MAX_PLAYERS, PRESETS, actor, apply, botAction, checkClock, createGame, ladderFor, rulesSummary, sanitizeTable, viewFor,
   type Action, type BotLevel, type GameState, type TableSettings,
@@ -55,7 +55,9 @@ export class TableRoom extends Room {
   spectators = new Map<string, Player>();
   kicked = new Set<string>();
   deadline = 0;
+  private lastMeta = '';
   botLevel: BotLevel | 'mix' = 1;
+  quick = false;
   private turnTimer: { clear(): void } | null = null;
   private lastChat = new Map<string, number>();
   private onDelivered = (r: DeliveryReply) => { if (r.matchId === this.matchId) this.broadcast('ratings', r); };
@@ -63,8 +65,9 @@ export class TableRoom extends Room {
   onCreate(options: CreateOptions) {
     const q = options.quickLadder && options.quickLadder in PRESETS ? (options.quickLadder as keyof typeof PRESETS) : null;
     this.settings = q
-      ? { ...PRESETS[q].rules, name: `Quick ${PRESETS[q].label}`, players: Math.min(MAX_PLAYERS, Math.max(2, Number(options.settings?.players) || 4)), ranked: true }
+      ? { ...PRESETS[q].rules, name: `${PRESETS[q].label} quick match`, players: Math.min(MAX_PLAYERS, Math.max(2, Number(options.settings?.players) || 4)), ranked: true }
       : sanitizeTable(options.settings ?? {});
+    this.quick = !!q;
     if (this.settings.ranked && !ladderFor(this.settings)) this.settings.ranked = false;
     this.botLevel = options.botLevel === 'mix' ? 'mix' : ([0, 1, 2, 3].includes(Number(options.botLevel)) ? (Number(options.botLevel) as BotLevel) : 1);
     this.maxClients = this.settings.players + MAX_SPECTATORS;
@@ -318,9 +321,13 @@ export class TableRoom extends Room {
       name: this.settings.name, ladder: this.settings.ranked ? ladderFor(this.settings) : null, ranked: this.settings.ranked, status: this.status,
       players: this.settings.players, seated: this.seats.map(s => ({ name: s.name, bot: s.bot })),
       host: this.seats.find(s => s.id === this.hostId)?.name ?? '', summary: rulesSummary(this.settings), round: this.game?.round ?? 0,
-      quick: this.settings.name.startsWith('Quick '),
+      quick: this.quick,
     };
+    const key = JSON.stringify(meta);
+    if (key === this.lastMeta) return;
+    this.lastMeta = key;
     await this.setMetadata(meta);
+    updateLobby(this); // setMetadata alone does not refresh the lobby list
   }
 
   /* ---------------------------------------------------------------- chat and safety */

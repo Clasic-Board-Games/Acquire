@@ -39,6 +39,5 @@ export function createApp() {
   const gameServer = new Server({ transport: new WebSocketTransport({ server, pingInterval: 5000, pingMaxRetries: 4 }) });
   gameServer.define('lobby', SkylineLobby);
   gameServer.define('table', TableRoom).enableRealtimeListing();
-  gameServer.define('quick', TableRoom).filterBy(['quickLadder']).enableRealtimeListing();
   return { app, server, gameServer };
 }

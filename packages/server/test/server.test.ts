@@ -69,7 +69,7 @@ describe('table room', () => {
   });
 
   it('plays a full ranked quick game with two people and bots, hides hands, and reports the result', async () => {
-    const a = await client('Ana').create('quick', { quickLadder: 'quick', settings: { players: 4 }, botLevel: 'mix' });
+    const a = await client('Ana').create('table', { quickLadder: 'quick', settings: { players: 4 }, botLevel: 'mix' });
     const b = await client('Ben').joinById(a.roomId);
     const spec = await client('Cy').joinById(a.roomId, { spectate: true });
     const errors: string[] = [];
