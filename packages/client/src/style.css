@@ -167,14 +167,6 @@ tr.me td{font-weight:600}tr.cur td:first-child::before{content:"▸ ";color:var(
 .rkrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .rklist{display:grid;gap:8px;align-content:start}
 
-/* Video rail: camera cards down the right edge, outside the 3D view, so they never cover the game */
-#vrail{display:none}
-#stage.vrail > canvas{right:var(--rail)!important;width:calc(100% - var(--rail))!important}
-#stage.vrail #vrail{display:flex;flex-direction:column;gap:10px;position:absolute;top:0;right:0;bottom:0;width:var(--rail);padding:14px 12px;box-sizing:border-box;background:#14161b;overflow-y:auto;z-index:2}
-#vrail .vcard{width:100%;height:auto;aspect-ratio:384/300;border-radius:12px;flex:0 0 auto;box-shadow:0 4px 14px #0005}
-#vrail .vcard.mine{margin-top:auto}
-#stage.vrail #views{right:calc(var(--rail) + 14px)}
-#stage.vrail #banner,#stage.vrail #hint{right:calc(var(--rail) + 16px)}
 
 /* ---------- phone play: one menu button, one status line, board fills the screen */
 #menuBtn{display:none}

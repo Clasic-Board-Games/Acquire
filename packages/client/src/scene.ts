@@ -191,10 +191,9 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   rTileGeo.translate(0, 0.28, 0);
   const seatsFor = () => { const fz = ROWS / 2 + 1.5, sx = COLS / 2 + 2.1, bx = Math.max(4.6, COLS / 2 - 1.6); return [[0, fz, 0], [-sx, 0, -Math.PI / 2], [0, -fz, Math.PI], [sx, 0, Math.PI / 2], [-bx, -fz, Math.PI], [bx, -fz, Math.PI]]; };
 
-  interface SeatObj { g: THREE.Group; stacks: Stack[]; back: Stack; rt: { m: THREE.Mesh; face: THREE.MeshStandardMaterial }[]; plate: THREE.Sprite; txt: string; vc: HTMLCanvasElement; mine: boolean }
-  // Video cards live in a rail down the right edge of the stage, outside the 3D view, so they never cover the
-  // board, racks, cards, name plates or the hotel tray in any camera view. Opponents first, your own card last.
-  const rail = document.createElement('div'); rail.id = 'vrail'; stage.appendChild(rail);
+  interface SeatObj { g: THREE.Group; stacks: Stack[]; back: Stack; rt: { m: THREE.Mesh; face: THREE.MeshStandardMaterial }[]; plate: THREE.Sprite; txt: string; vc: HTMLCanvasElement; vt: THREE.CanvasTexture; vid: THREE.Sprite; mine: boolean }
+  // Video cards sit at each seat on the table, like Low Tide (see the placement in reset()). They are painted onto
+  // the 3D canvas, so the <video> elements are never visible: that is why voice.ts keeps LiveKit's adaptiveStream off.
   let seats: SeatObj[] = [], tiles: Record<number, THREE.Mesh> = {}, drop: Record<number, number> = {};
   let V: GameView | null = null, mineSeat: number | null = null, builtKey = '';
   const anchors: Record<number, number> = {};
@@ -202,7 +201,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   function reset(v: GameView) {
     COLS = v.cols; ROWS = v.rows; HAND = v.rules.hand;
     buildBoard();
-    seats.forEach(s => S.remove(s.g)); seats = [];
+    seats.forEach(s => { S.remove(s.g); S.remove(s.vid); s.vt.dispose(); }); seats = [];
     for (const k in tiles) S.remove(tiles[k]);
     tiles = {}; drop = {};
     for (const k in anchors) delete anchors[k];
@@ -211,7 +210,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     tray.position.z = FZ; bank.position.z = FZ; trayLbl.position.z = FZ + 0.75;
     const rackGeo = new T.BoxGeometry(0.62 * HAND + 0.2, 0.18, 0.32);
     v.seats.forEach((_, i) => {
-      const [x, z, ry] = SEATS[SEATMAP[n][(i - you + n) % n]], g = new T.Group();
+      const at = SEATMAP[n][(i - you + n) % n], [x, z, ry] = SEATS[at], g = new T.Group();
       g.position.set(x, TOP, z); g.rotation.y = ry; S.add(g);
       const stacks = CHAINS.map((_, c) => stack(g, c, (c - 3) * 0.54, 0));
       const back = stack(g, 0, 0, 0);
@@ -231,19 +230,24 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
       });
       const plate = sprite(2.2, 0.5); plate.position.set(0, 0.9, 1.5); g.add(plate);
       const vc = document.createElement('canvas'); vc.width = 384; vc.height = 300;
-      vc.className = 'vcard' + (mine ? ' mine' : '');
-      seats.push({ g, stacks, back, rt, plate, txt: '', vc, mine });
+      const vt = new T.CanvasTexture(vc); vt.colorSpace = T.SRGBColorSpace;
+      const vid = new T.Sprite(new T.SpriteMaterial({ map: vt, transparent: true, depthTest: false })); vid.renderOrder = 6;
+      // across the table: just behind the name plate. Left and right: at the far end of that seat's side, beside
+      // the board's corner. Your own (front) seat: beside the board's near-left corner, above the bank.
+      const cx = COLS / 2 + 2.4, cz = ROWS / 2 - 0.4;
+      if (at === 0) vid.position.set(-(cx - 0.5), 1.3, cz);
+      else if (at === 1 || at === 3) vid.position.set(at === 1 ? -cx : cx, 1.3, -cz);
+      else vid.position.set(x, 1.4, z - 2.8);
+      S.add(vid);
+      seats.push({ g, stacks, back, rt, plate, txt: '', vc, vt, vid, mine });
     });
-    rail.replaceChildren(...seats.filter(s => !s.mine).map(s => s.vc), ...seats.filter(s => s.mine).map(s => s.vc));
     setVideo();
     view(hooks.phone() ? 'board' : n > 4 || COLS > 12 ? 'table' : 'seat', true);
   }
 
   function setVideo() {
     const f = hooks.videoScale(), on = hooks.showVideo();
-    stage.classList.toggle('vrail', on && seats.length > 0);
-    stage.style.setProperty('--rail', `${Math.round(176 * f)}px`);
-    resize();
+    seats.forEach(s => { s.vid.visible = on; s.vid.scale.set(3 * f, 2.34 * f, 1); });
   }
 
   function holders(v: GameView, c: number) {
@@ -325,7 +329,8 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
       return;
     }
     const v = VIEWS[k] ?? VIEWS.seat;
-    const narrow = (R.domElement.clientWidth < 600 ? 1.35 : 1) * Math.max(1, COLS / 12, ROWS / 9);
+    // pull back a little when the seat cameras are on the table, so the cards beside the board stay in view
+    const narrow = (R.domElement.clientWidth < 600 ? 1.35 : 1) * Math.max(1, COLS / 12, ROWS / 9) * (hooks.showVideo() && seats.length ? 1.12 : 1);
     camTo = { p: new T.Vector3(v[0], v[1] * narrow, v[2] * narrow), t: new T.Vector3(v[3], v[4], v[5]) };
     if (now || reduce) { cam.position.copy(camTo.p); ctl.target.copy(camTo.t); camTo = null; }
   }
@@ -379,6 +384,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
         x.setTransform(1.5, 0, 0, 1.5, 0, 0);
         const talk = hooks.drawCard(x, i, 256, 200);
         x.setTransform(1, 0, 0, 1, 0, 0);
+        s.vt.needsUpdate = true;
         cardListeners.forEach(f => f(i, s.vc, talk));
       });
     }
