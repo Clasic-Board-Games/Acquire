@@ -6,6 +6,7 @@ import { createScene, type Scene } from './scene.js';
 import { app, layout, seatColors } from './state.js';
 import { $, $$, ask, closeModal, drawAvatar, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
+import { bridge } from './launcher-bridge.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -39,11 +40,12 @@ function ensureScene() {
     pick: t => choose(t),
     colors,
     showVideo: () => !T?.spectator && layout() !== 'phone',
+    phone: () => layout() === 'phone',
     videoScale: () => ({ s: 0.7, m: 1, l: 1.3 } as Record<string, number>)[app.settings.game.videoSize] ?? 1,
     drawCard,
   });
   scene.onCard((i, canvas, talk) => {
-    const b = $$('#bubbles button')[i];
+    const b = document.querySelector<HTMLElement>(`#bubbles [data-b="${i}"]`);
     if (b) { b.classList.toggle('talk', talk); (b.firstElementChild as HTMLCanvasElement).getContext('2d')!.drawImage(canvas, 72, 0, 240, 240, 0, 0, 96, 96); }
     if (big === i) ($('#bigVid canvas') as HTMLCanvasElement).getContext('2d')!.drawImage(canvas, 0, 0);
   });
@@ -100,7 +102,7 @@ export async function enter(r: Room) {
   r.onMessage('pong', () => {});
   r.onLeave(code => {
     if (room !== r) return;
-    room = null; T = null; forget(); void voice.leave();
+    room = null; T = null; forget(); bridge.setTable(null); void voice.leave();
     if (code === 4001) toast('The host removed you from the table.');
     else if (code > 1000) toast('Disconnected from the table.');
     renderEmpty();
@@ -110,7 +112,7 @@ export async function enter(r: Room) {
 
 export async function leave(goLobby = true) {
   const r = room;
-  room = null; T = null; forget();
+  room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
   closeModal();
   if (r) await r.leave(true).catch(() => {});
@@ -176,7 +178,9 @@ function render(first = false) {
   $('#turnPill').textContent = T.status === 'over' ? 'Game over' : myTurn() ? (v.phase.k === 'place' ? 'Your turn: place a tile' : 'Your move') : actor ? `${actor.name} is playing…` : '';
   $('#turnPill').className = 'pill' + (myTurn() ? ' go' : '');
   $('#poolPill').hidden = false;
-  $('#poolPill').textContent = `${v.poolCount} tiles in the bag · round ${v.round}${v.rules.endRounds.on ? ' of ' + v.rules.endRounds.v : ''}`;
+  $('#poolPill').textContent = layout() === 'phone'
+    ? `${v.poolCount} tiles · round ${v.round}${v.rules.endRounds.on ? '/' + v.rules.endRounds.v : ''}`
+    : `${v.poolCount} tiles in the bag · round ${v.round}${v.rules.endRounds.on ? ' of ' + v.rules.endRounds.v : ''}`;
   if (!myTurn() || v.phase.k !== 'place') hideConfirm();
   renderHand(v);
   renderTables(v);
@@ -184,17 +188,29 @@ function render(first = false) {
   decide(v);
 }
 
+/** Tell the launcher which table you sit at, so friends you invite land here and show up in the waiting room. */
+function reportTable() {
+  const t = T;
+  if (!t || t.spectator || t.you === null) { bridge.setTable(null); return; }
+  const people = t.seats.filter(s => !s.bot).length;
+  bridge.setTable({ id: t.roomId, name: t.settings.name, status: t.status === 'waiting' ? 'waiting' : 'playing', openSeats: Math.max(0, t.settings.players - people) });
+}
+
 function renderWaiting() {
   const t = T!;
+  reportTable();
   const w = $('#waiting');
   w.hidden = t.status !== 'waiting';
   if (w.hidden) return;
+  const invited = bridge.invited(t.roomId, t.seats.map(s => s.id)).filter(i => i.status !== 'declined').length;
   const host = t.seats[t.you ?? -1]?.host;
   $('#wTitle').textContent = t.spectator ? `${t.settings.name}: waiting to start` : `${t.settings.name}: waiting for players`;
-  $('#wSeats').innerHTML = t.seats.map((s, i) => `<div class="seatrow"><span><span class="dot ${s.connected ? '' : 'off'}"></span>${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
-    Array.from({ length: t.settings.players - t.seats.length }, () => '<div class="seatrow note">Empty seat: a bot fills it at the start</div>').join('');
+  $('#wSeats').innerHTML = t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name)}${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
+    bridge.invitedHtml(t.roomId, t.seats.map(s => s.id)) +
+    Array.from({ length: Math.max(0, t.settings.players - t.seats.length - invited) }, () => '<div class="seatrow note">Empty seat: a bot fills it at the start</div>').join('');
   $('#wRules').innerHTML = t.summary.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('');
   $('#wHost').hidden = !host;
+  $('#wInvite').innerHTML = (t.spectator ? '' : bridge.inviteButtonHtml('Invite friends'));
   $('#wNote').textContent = host ? 'Share this table from the lobby, or start now and bots fill the empty seats.' : t.spectator ? 'You will watch once the host starts.' : 'Waiting for the host to start the game.';
   $('#wLeave').hidden = !!t.spectator && false;
 }
@@ -255,9 +271,24 @@ function renderChat() {
   f.scrollTop = f.scrollHeight;
 }
 
+/** Phone video bubbles: only people whose camera is on, unless the player taps the people button to see everyone. */
+let allBubbles = false, bubbleKey = '';
+function hasVideo(i: number) {
+  const v = V(); if (!v) return false;
+  const p = v.seats[i];
+  if (voice.blocked.has(p.id)) return false;
+  return i === v.you ? !!voice.localVideo : voice.videos.has(p.id);
+}
 function renderBubbles() {
   const v = V();
-  $('#bubbles').innerHTML = !v || T!.spectator ? '' : v.seats.map((p, i) => `<button data-b="${i}" aria-label="Video of ${esc(i === v.you ? 'you' : p.name)}"><canvas width="96" height="96"></canvas></button>`).join('');
+  if (!v || T!.spectator) { $('#bubbles').innerHTML = ''; bubbleKey = ''; return; }
+  const shown = v.seats.map((_, i) => i).filter(i => allBubbles || hasVideo(i));
+  const key = shown.join(',') + '|' + allBubbles + '|' + v.seats.length;
+  if (key === bubbleKey) return;
+  bubbleKey = key;
+  const others = v.seats.length - 1;
+  $('#bubbles').innerHTML = shown.map(i => `<button data-b="${i}" aria-label="Video of ${esc(i === v.you ? 'you' : v.seats[i].name)}"><canvas width="96" height="96"></canvas></button>`).join('') +
+    (others > 0 ? `<button class="ball" data-ball aria-pressed="${allBubbles}" aria-label="${allBubbles ? 'Show only cameras that are on' : 'Show everyone'}">${allBubbles ? '×' : '👥'}</button>` : '');
 }
 
 /* ------------------------------------------------------------------ decisions */
@@ -377,6 +408,7 @@ async function playerMenu(i: number) {
 /* ------------------------------------------------------------------ wiring */
 
 export function initTable() {
+  bridge.onChange(() => { if (T && T.status === 'waiting') renderWaiting(); });
   ['#hand', '#phoneHand'].forEach(id => $(id).addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); if (b) choose(+b.dataset.t!); }));
   $('#hand').addEventListener('mouseover', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-t]'); scene?.ghost(b && myTurn() ? +b.dataset.t! : -1); });
   $('#hand').addEventListener('mouseleave', () => scene?.ghost(-1));
@@ -384,7 +416,9 @@ export function initTable() {
   $('#confirmNo').addEventListener('click', () => { hideConfirm(); if (V()) renderHand(V()!); });
   $('#panelBtn').addEventListener('click', () => document.body.classList.add('panel'));
   $('#panelClose').addEventListener('click', () => document.body.classList.remove('panel'));
-  $('#bubbles').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-b]'); if (!b) return; big = +b.dataset.b!; $('#bigVid').classList.add('on'); });
+  $('#bubbles').addEventListener('click', e => {
+    if ((e.target as HTMLElement).closest('[data-ball]')) { allBubbles = !allBubbles; renderBubbles(); return; }
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-b]'); if (!b) return; big = +b.dataset.b!; $('#bigVid').classList.add('on'); });
   $('#bigVid').addEventListener('click', () => { big = -1; $('#bigVid').classList.remove('on'); });
   $('#views').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-cam]'); if (b) scene?.view(b.dataset.cam!); });
   $('#ptab').addEventListener('click', e => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-pm]'); if (b) void playerMenu(+b.dataset.pm!); });
@@ -415,7 +449,7 @@ export function initTable() {
   (['pointerdown', 'pointerup', 'pointerleave'] as const).forEach(ev => $('#pttBtn').addEventListener(ev, () => pttOn(ev === 'pointerdown')));
   document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !/INPUT|SELECT|TEXTAREA|BUTTON/.test((document.activeElement as HTMLElement)?.tagName) && $('#play').classList.contains('on')) { e.preventDefault(); pttOn(true); } });
   document.addEventListener('keyup', e => { if (e.code === 'Space') pttOn(false); });
-  voice.onChange(() => { syncAV(); if (V()) renderTables(V()!); });
+  voice.onChange(() => { syncAV(); if (V()) { renderTables(V()!); renderBubbles(); } });
 }
 
 export async function tryResume() {

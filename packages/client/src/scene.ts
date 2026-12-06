@@ -15,6 +15,8 @@ export interface SceneHooks {
   colors(): string[];
   /** Show floating video cards (off on the phone layout and for spectators). */
   showVideo(): boolean;
+  /** Phone layout: start looking straight down, zoomed to the board. */
+  phone(): boolean;
   videoScale(): number;
 }
 
@@ -234,7 +236,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     });
     rail.replaceChildren(...seats.filter(s => !s.mine).map(s => s.vc), ...seats.filter(s => s.mine).map(s => s.vc));
     setVideo();
-    view(n > 4 || COLS > 12 ? 'table' : 'seat', true);
+    view(hooks.phone() ? 'board' : n > 4 || COLS > 12 ? 'table' : 'seat', true);
   }
 
   function setVideo() {
@@ -309,6 +311,19 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
   type CamGoal = { p: THREE.Vector3; t: THREE.Vector3 };
   let camTo = null as CamGoal | null;
   function view(k: string, now = false) {
+    if (k === 'top' && hooks.phone()) k = 'board';
+    if (k === 'board') {
+      // Straight down, just high enough that the whole board fits the space the phone overlays leave free:
+      // the status line across the top, and the tile rack and buttons down each side.
+      const W = Math.max(1, R.domElement.clientWidth), H = Math.max(1, R.domElement.clientHeight), t = Math.tan(T.MathUtils.degToRad(cam.fov / 2));
+      const top = hooks.phone() ? 52 : 0, side = hooks.phone() ? Math.min(150, W * 0.2) : 0;
+      const fH = (H - top) / H, fW = (W - 2 * side) / W;
+      const h = Math.max((ROWS / 2 + 0.6) / (t * fH), (COLS / 2 + 0.6) / (t * (W / H) * fW));
+      const dz = -(top / 4 / H) * 2 * h * t; // nudge the board a little below the status line
+      camTo = { p: new T.Vector3(0, h, dz + 0.01), t: new T.Vector3(0, 0, dz) };
+      if (now || reduce) { cam.position.copy(camTo.p); ctl.target.copy(camTo.t); camTo = null; }
+      return;
+    }
     const v = VIEWS[k] ?? VIEWS.seat;
     const narrow = (R.domElement.clientWidth < 600 ? 1.35 : 1) * Math.max(1, COLS / 12, ROWS / 9);
     camTo = { p: new T.Vector3(v[0], v[1] * narrow, v[2] * narrow), t: new T.Vector3(v[3], v[4], v[5]) };
