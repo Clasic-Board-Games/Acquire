@@ -3,6 +3,7 @@ import { BOT_LEVELS, CHAINS, TIER_NAMES, money, type GameView } from '@skyline/r
 import { DEV } from './device.js';
 import { forget, net, remember, type ChatLine, type TableInfo } from './net.js';
 import { createScene, type Scene } from './scene.js';
+import { gameLook, onLooksChange, theme, wantLooks } from './cosmetics.js';
 import { app, layout, seatColors } from './state.js';
 import { $, $$, ask, closeModal, drawAvatar, esc, initials, toast } from './ui.js';
 import { av } from './launcher-av.js';
@@ -181,6 +182,7 @@ function render(first = false) {
   if (!v) return;
   const sc = ensureScene();
   sc.sync(v, first);
+  applyLooks(T);
   if (first) { renderBubbles(); sc.setVideo(); }
   const actor = v.actor >= 0 ? v.seats[v.actor] : null;
   $('#turnPill').textContent = T.status === 'over' ? 'Game over' : myTurn() ? (v.phase.k === 'place' ? 'Your turn: place a tile' : 'Your move') : actor ? `${actor.name} is playing…` : '';
@@ -481,3 +483,17 @@ export async function tryResume() {
   if (r) await enter(r);
   return !!r;
 }
+
+// ---- Locker looks: the host's tower set and table theme dress the board.
+let lookKey = '';
+function applyLooks(t: TableInfo, force = false) {
+  const ids = t.seats.filter(s => s && !s.bot).map(s => s.id);
+  const host = t.seats.find(s => s && s.host && !s.bot)?.id;
+  wantLooks(ids);
+  const g = gameLook(host), th = theme(host);
+  const key = JSON.stringify([g?.a, th?.key]);
+  if (key === lookKey && !force) return;
+  lookKey = key;
+  scene?.setLooks({ towers: g && g.a.length >= 3 ? g.a.map(String) : null, table: th ? { table: th.table, rim: th.rim } : null });
+}
+onLooksChange(() => { if (T) applyLooks(T, true); });
