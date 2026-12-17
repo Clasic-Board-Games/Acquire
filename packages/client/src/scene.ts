@@ -97,6 +97,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     S.add(slab);
     frame = new T.Mesh(new T.BoxGeometry(COLS + 1.1, 0.2, ROWS + 1.1), std({ color: 0xd9d2c4, roughness: 0.6 }));
     frame.position.y = TOP + 0.1;
+    paintLooks();
     frame.receiveShadow = true;
     S.add(frame);
   }
@@ -119,6 +120,27 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     return m;
   }
 
+  // ---- Locker looks: the host's Skyline tower set (Art Deco, Neon Nights, Glass Towers) and table theme.
+  // Hotel bodies keep their chain colour so the chains stay easy to tell apart; the set changes the trim,
+  // the roof, the window light and the finish.
+  const towerParts: { body: THREE.MeshStandardMaterial; wing: THREE.MeshStandardMaterial; band: THREE.MeshStandardMaterial; roof: THREE.MeshStandardMaterial; win: THREE.MeshBasicMaterial }[] = [];
+  let looks: { towers: string[] | null; table: { table: string; rim: string } | null } = { towers: null, table: null };
+  function paintLooks() {
+    const tw = looks.towers;
+    for (const p of towerParts) {
+      p.band.color.set(tw ? tw[1] : 0xf7f3ea);
+      p.roof.color.set(tw ? tw[0] : 0x2b2d33);
+      p.win.color.set(tw ? tw[2] : 0xffffff);
+      const glass = !!tw && new T.Color(tw[0]).getHSL({ h: 0, s: 0, l: 0 }).l > 0.55;
+      for (const m of [p.body, p.wing]) { m.metalness = glass ? 0.55 : tw && tw[3] ? 0.25 : 0; m.roughness = glass ? 0.12 : 0.45; }
+    }
+    const tb = looks.table;
+    (table.material as THREE.MeshStandardMaterial).color.set(tb ? tb.table : 0xffffff);
+    if (tb) (table.material as THREE.MeshStandardMaterial).color.multiplyScalar(1.6);
+    if (frame) (frame.material as THREE.MeshStandardMaterial).color.set(tb ? tb.rim : 0xd9d2c4);
+  }
+  function setLooks(l: typeof looks) { looks = l; paintLooks(); }
+
   // hotel pieces
   const markers = CHAINS.map(c => {
     const g = new T.Group(), col = new T.Color(c.color);
@@ -131,6 +153,7 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     wins.position.set(0.12, 0.2, 0.251);
     [body, wing, band, roof].forEach(m => { m.castShadow = true; g.add(m); });
     g.add(wins);
+    towerParts.push({ body: body.material as THREE.MeshStandardMaterial, wing: wing.material as THREE.MeshStandardMaterial, band: band.material as THREE.MeshStandardMaterial, roof: roof.material as THREE.MeshStandardMaterial, win: wins.material as THREE.MeshBasicMaterial });
     g.userData = { home: new T.Vector3(), to: new T.Vector3() };
     S.add(g);
     return g;
@@ -404,7 +427,8 @@ export function createScene(stage: HTMLElement, hooks: SceneHooks) {
     resize();
   }
 
-  return { sync, ghost, view, setQuality, setVideo, onCard: (f: (seat: number, canvas: HTMLCanvasElement, talk: boolean) => void) => cardListeners.push(f), mine: () => mineSeat };
+  paintLooks();
+  return { sync, setLooks, ghost, view, setQuality, setVideo, onCard: (f: (seat: number, canvas: HTMLCanvasElement, talk: boolean) => void) => cardListeners.push(f), mine: () => mineSeat };
 }
 
 export type Scene = ReturnType<typeof createScene>;
