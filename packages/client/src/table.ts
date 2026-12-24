@@ -10,6 +10,7 @@ import { av } from './launcher-av.js';
 import { voice } from './voice.js';
 import { AvDock } from './av-dock.js';
 import { bridge } from './launcher-bridge.js';
+import { turnAlerts } from './launcher-turn.js';
 
 let room: Room | null = null;
 let T: TableInfo | null = null;
@@ -115,6 +116,7 @@ export async function enter(r: Room) {
 }
 
 export async function leave(goLobby = true) {
+  turnAlerts.report(null);
   const r = room;
   room = null; T = null; forget(); bridge.setTable(null);
   await voice.leave();
@@ -179,7 +181,7 @@ function render(first = false) {
   $('#rulePill').className = 'pill' + (T.spectator ? ' watch' : '');
   renderWaiting();
   void syncVoice();
-  if (!v) return;
+  if (!v) { turnAlerts.report(null); return; }
   const sc = ensureScene();
   sc.sync(v, first);
   applyLooks(T);
@@ -187,6 +189,7 @@ function render(first = false) {
   const actor = v.actor >= 0 ? v.seats[v.actor] : null;
   $('#turnPill').textContent = T.status === 'over' ? 'Game over' : myTurn() ? (v.phase.k === 'place' ? 'Your turn: place a tile' : 'Your move') : actor ? `${actor.name} is playing…` : '';
   $('#turnPill').className = 'pill' + (myTurn() ? ' go' : '');
+  turnAlerts.report(T.status === 'playing' && actor ? { key: `${v.round}:${v.actor}`, isMe: myTurn(), name: actor.name } : null);
   $('#poolPill').hidden = false;
   $('#poolPill').textContent = layout() === 'phone'
     ? `${v.poolCount} tiles · round ${v.round}${v.rules.endRounds.on ? '/' + v.rules.endRounds.v : ''}`
